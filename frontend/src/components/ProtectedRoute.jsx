@@ -1,9 +1,9 @@
 import { Navigate, Outlet } from 'react-router-dom'
-import { useAuthStore } from '../store/authStore'
 
 export function ProtectedRoute() {
-  const token = useAuthStore((s) => s.token)
-  return token ? <Outlet /> : <Navigate to="/login" replace />
+  // Login is intentionally bypassed for the local presentation demo. API
+  // requests are paired with backend DEMO_MODE and receive a demo buyer.
+  return <Outlet />
 }
 
 export function AdminRoute() {

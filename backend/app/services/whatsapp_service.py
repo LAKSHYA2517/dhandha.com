@@ -324,6 +324,10 @@ async def process_whatsapp_message(payload: dict) -> None:
         message_type = message.get("type")
         message_id = message.get("id")
 
+        if not sender_number or not message_type:
+            logger.warning("Ignoring malformed WhatsApp message: missing sender or type")
+            return
+
         session, is_new = await _get_or_create_session(sender_number)
 
         if is_new:

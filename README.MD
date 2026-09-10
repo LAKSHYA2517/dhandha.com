@@ -100,6 +100,22 @@ npm run dev
 
 Open http://localhost:5173. The Vite dev server proxies `/api` and `/uploads` to `http://localhost:8000` (see `frontend/vite.config.js`), so the frontend always calls relative paths and never needs CORS in dev.
 
+### Presentation demo
+
+With MongoDB running, seed the local marketplace before starting the servers:
+
+```bash
+cd backend
+./venv/bin/python scripts/seed_demo_marketplace.py
+```
+
+This creates compliant and at-risk vendors, their documents, and marketplace
+products. Register a new **buyer** account in the web app, create its company
+profile, then use Marketplace and Partner Matches. The seeded seller accounts
+use the password `demo1234` if you want to demonstrate the seller product view.
+The seed script is safe to rerun; it only replaces its own `@demo.dhandha.com`
+records.
+
 ### Environment variables (`backend/.env`)
 
 | Variable | Purpose | Default / notes |
@@ -187,7 +203,8 @@ Auth is JWT bearer-token only (`Authorization: Bearer <token>`) — no cookie/se
 | GET | `/api/upload/my-documents` | ✓ | List own company's documents |
 | POST | `/api/documents/extract` | ✓ | AI vision extraction of an uploaded certificate image |
 | POST | `/api/rci/calculate` | ✓ | Calculate RCI from posted subcomponents |
-| POST | `/api/match` | ✓ | Get matching sellers (by min RCI / min DC) |
+| GET | `/api/match` | ✓ | Partner matches from stored companies (used by the web demo) |
+| POST | `/api/match` | ✓ | Filter the fixed mock sellers by posted `min_rci` and `min_dc` thresholds |
 | GET | `/api/explanation/{company_id}` | ✓ | Get match explanation vs. own company |
 | GET | `/api/admin/stats` | Admin | Aggregate system stats |
 | GET | `/api/admin/users` | Admin | All users |

@@ -18,7 +18,7 @@ export default function Dashboard() {
   }, [])
 
   const headline = useMemo(() => {
-    const name = user?.name ? user.name.split(' ')[0] : 'there'
+    const name = user?.name ? user.name.split(' ')[0] : 'Lakshya'
     return `Welcome back, ${name}`
   }, [user?.name])
 
@@ -34,7 +34,7 @@ export default function Dashboard() {
             onAnimationComplete={() => {}}
             className="text-4xl font-black tracking-tight sm:text-6xl"
           />
-          <p className="mt-4 text-base text-gray-400 sm:text-lg">{user?.role} account dashboard</p>
+          <p className="mt-4 text-base text-gray-400 sm:text-lg">{user?.role || 'presentation'} dashboard</p>
         </div>
 
         {loading ? (
@@ -45,7 +45,7 @@ export default function Dashboard() {
         ) : company ? (
           <div className="grid gap-4 sm:grid-cols-3">
             <StatCard label="Company" value={company.name} />
-            <StatCard label="RCI Score" value={company.rci_score ?? 'Not calculated'} />
+            <StatCard label="RCI Score" value={company.current_rci_score ?? company.rci_score ?? 'Not calculated'} />
             <StatCard
               label="Compliance"
               value={company.compliance_status ? 'Compliant' : 'Pending'}

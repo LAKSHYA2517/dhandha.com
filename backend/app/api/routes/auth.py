@@ -22,6 +22,11 @@ def _issue_token(user: User) -> str:
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 async def register(payload: RegisterRequest):
+    # Admin accounts must be provisioned separately; otherwise anyone can
+    # grant themselves access to the administration API during sign-up.
+    if payload.role == UserRole.admin:
+        raise HTTPException(status_code=403, detail="Admin accounts cannot be created through public registration")
+
     existing = await User.find_one(User.email == payload.email.lower())
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")

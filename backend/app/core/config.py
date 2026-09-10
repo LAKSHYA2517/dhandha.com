@@ -7,6 +7,9 @@ class Settings(BaseSettings):
     jwt_expire_days: int = 7
     port: int = 5000
     cors_origins: str = "http://localhost:5173"
+    # Local presentation mode lets the frontend demonstrate the product without
+    # an OAuth/JWT setup. Never enable this in a deployed environment.
+    demo_mode: bool = False
     supabase_url: str | None = None
     supabase_anon_key: str | None = None
 

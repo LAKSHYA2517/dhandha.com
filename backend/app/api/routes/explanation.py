@@ -16,8 +16,8 @@ async def get_explanation(company_id: PydanticObjectId, current_user: CurrentUse
     if not target_company:
         raise HTTPException(status_code=404, detail="Company not found")
 
-    target_rci = target_company.rci_score or 0
-    my_rci = my_company.rci_score if my_company else 0
+    target_rci = target_company.current_rci_score or target_company.rci_score or 0
+    my_rci = (my_company.current_rci_score or my_company.rci_score or 0) if my_company else 0
 
     explanation = generate_explanation(my_company, target_company, target_rci, my_rci or 0)
 

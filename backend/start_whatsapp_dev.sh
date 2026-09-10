@@ -3,7 +3,7 @@
 # MongoDB, the FastAPI backend, and the ngrok tunnel Meta needs to reach it.
 #
 # Usage: ./start_whatsapp_dev.sh
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
@@ -17,7 +17,7 @@ else
 fi
 
 echo "== Backend (FastAPI) =="
-if curl -s -o /dev/null -w "" http://localhost:8000/api/health 2>/dev/null; then
+if curl -fsS http://localhost:8000/api/health >/dev/null 2>&1; then
   echo "  already running"
 else
   source venv/bin/activate
@@ -25,10 +25,10 @@ else
   echo "  started (pid $!)"
   sleep 3
 fi
-curl -s http://localhost:8000/api/health && echo
+curl -fsS http://localhost:8000/api/health && echo
 
 echo "== ngrok tunnel =="
-if curl -s http://localhost:4040/api/tunnels >/dev/null 2>&1; then
+if curl -fsS http://localhost:4040/api/tunnels >/dev/null 2>&1; then
   echo "  already running"
 else
   nohup ngrok http 8000 --log=stdout > /tmp/ngrok.log 2>&1 &
@@ -36,13 +36,27 @@ else
   sleep 4
 fi
 
-NGROK_URL=$(curl -s http://localhost:4040/api/tunnels | python3 -c "import sys,json;print(json.load(sys.stdin)['tunnels'][0]['public_url'])")
+NGROK_URL=$(curl -fsS http://localhost:4040/api/tunnels | python3 -c '
+import json, sys
+tunnels = json.load(sys.stdin).get("tunnels", [])
+https = next((t["public_url"] for t in tunnels if t.get("public_url", "").startswith("https://")), None)
+if not https:
+    raise SystemExit("No HTTPS ngrok tunnel found")
+print(https)
+')
 echo "  public URL: $NGROK_URL"
 
 echo
 echo "== Webhook handshake test =="
-VERIFY_TOKEN=$(grep "WHATSAPP_VERIFY_TOKEN=" .env | cut -d= -f2-)
-RESPONSE=$(curl -s "$NGROK_URL/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=$VERIFY_TOKEN&hub.challenge=check123")
+VERIFY_TOKEN=$(./venv/bin/python -c 'from app.core.config import settings; print(settings.whatsapp_verify_token or "")')
+if [ -z "$VERIFY_TOKEN" ]; then
+  echo "  FAILED — WHATSAPP_VERIFY_TOKEN is missing from backend/.env"
+  exit 1
+fi
+RESPONSE=$(curl -sG "$NGROK_URL/api/whatsapp/webhook" \
+  --data-urlencode "hub.mode=subscribe" \
+  --data-urlencode "hub.verify_token=$VERIFY_TOKEN" \
+  --data-urlencode "hub.challenge=check123")
 if [ "$RESPONSE" = "check123" ]; then
   echo "  OK — webhook responding correctly"
 else
@@ -50,19 +64,16 @@ else
 fi
 
 echo
-echo "== Meta dashboard webhook URL (should match the one above) =="
-ACCESS_TOKEN=$(grep "WHATSAPP_ACCESS_TOKEN=" .env | cut -d= -f2-)
-if [ -n "$ACCESS_TOKEN" ]; then
-  curl -s "https://graph.facebook.com/v20.0/4585153595073433/phone_numbers?access_token=$ACCESS_TOKEN" | \
-    python3 -c "
-import sys, json
-data = json.load(sys.stdin)
-for p in data.get('data', []):
-    print(' ', p['display_phone_number'], '->', p.get('webhook_configuration', {}).get('application'))
-" 2>/dev/null || echo "  (couldn't fetch — check ACCESS_TOKEN)"
+echo "== WhatsApp configuration =="
+curl -fsS http://localhost:8000/api/whatsapp/status && echo
+
+APP_SECRET=$(./venv/bin/python -c 'from app.core.config import settings; print("set" if settings.whatsapp_app_secret else "")')
+if [ -z "$APP_SECRET" ]; then
+  echo "  WARNING: set WHATSAPP_APP_SECRET in backend/.env before using this public URL in Meta."
 fi
 
 echo
-echo "Done. If the ngrok URL above ever differs from what's saved on the Meta"
-echo "dashboard's Configure Webhooks page, paste the new one in there and click"
-echo "'Verify and save'."
+echo "Done. In Meta Developers > WhatsApp > Configuration, set the callback URL to:"
+echo "  $NGROK_URL/api/whatsapp/webhook"
+echo "Use the same WHATSAPP_VERIFY_TOKEN from backend/.env, then subscribe to the 'messages' webhook field."
+echo "If ngrok is restarted, repeat this script and update Meta with the new URL."

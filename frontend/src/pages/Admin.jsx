@@ -58,7 +58,7 @@ export default function Admin() {
                 <span>
                   {c.name} · {c.country}
                 </span>
-                <span className="text-gray-400">RCI {c.rci_score ?? '—'}</span>
+                <span className="text-gray-400">RCI {c.current_rci_score ?? c.rci_score ?? '—'}</span>
               </div>
             ))}
           </div>

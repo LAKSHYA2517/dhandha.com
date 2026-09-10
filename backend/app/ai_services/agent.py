@@ -183,9 +183,11 @@ async def evaluate_vendor_action(
     result = calculate_rci(subcomponents)
 
     await company.set({
+        "rci_score": result.rci_score,
         "current_rci_score": result.rci_score,
         "rci_breakdown": result.model_dump(),
         "rci_subcomponents": subcomponents.model_dump(),
+        "compliance_status": result.rci_score >= 50,
     })
 
     received_label = REQUIRED_DOC_LABELS.get(matched_type, matched_type.value.replace("_", " "))

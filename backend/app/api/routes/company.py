@@ -61,6 +61,8 @@ async def get_company_documents(company_id: PydanticObjectId, current_user: Curr
     company = await Company.get(company_id)
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
+    if company.user_id != current_user.id and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="You can only run compliance for your own company")
 
     documents = await ComplianceDocument.find(ComplianceDocument.company_id == company_id).to_list()
 
@@ -109,8 +111,13 @@ async def run_compliance(
     breakdown = result.model_dump()
 
     await company.set({
+        # Keep the legacy field populated while clients migrate to the clearer
+        # current_rci_score name. Several presentation views read the former.
+        "rci_score": result.rci_score,
         "current_rci_score": result.rci_score,
         "rci_breakdown": breakdown,
+        "rci_subcomponents": subcomponents.model_dump(),
+        "compliance_status": result.rci_score >= 50,
         "latest_ai_explanation": evaluation["explanation"],
         "updated_at": datetime.now(timezone.utc),
     })

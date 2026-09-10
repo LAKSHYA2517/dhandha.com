@@ -3,6 +3,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.security import decode_access_token
+from app.core.config import settings
 from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -20,6 +21,13 @@ async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> CurrentUser:
     if credentials is None:
+        if settings.demo_mode:
+            return CurrentUser(
+                id=PydanticObjectId("000000000000000000000001"),
+                email="presentation@dhandha.local",
+                role="buyer",
+                name="Presentation User",
+            )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="No token provided")
 
     payload = decode_access_token(credentials.credentials)
