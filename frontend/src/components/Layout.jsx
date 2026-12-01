@@ -31,17 +31,10 @@ export default function Layout() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-black/25 backdrop-blur-2xl">
         <div className="mx-auto max-w-7xl px-4 py-4">
           <div className="flex h-16 items-center gap-4 rounded-full border border-white/10 bg-white/5 px-4 shadow-[0_8px_30px_rgba(0,0,0,0.35)] backdrop-blur-2xl">
-            <div className="flex shrink-0 items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/10 text-sm font-black text-white">
-                D
-              </div>
-              <div className="hidden md:block leading-tight">
-                <div className="text-xs uppercase tracking-[0.35em] text-gray-300">
-                  Dhandha.com
-                </div>
-                <div className="text-sm text-gray-400">Business dashboard</div>
-              </div>
-            </div>
+            <picture className="shrink-0">
+              <source media="(min-width: 768px)" srcSet="/logo.svg" />
+              <img src="/favicon.svg" alt="Dhandha.com" className="h-8 w-auto" />
+            </picture>
 
             <nav className="flex min-w-0 flex-1 flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full bg-white/5 px-2 py-1 scrollbar-none">
               {navItems.map((item) => (
