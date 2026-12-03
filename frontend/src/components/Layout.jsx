@@ -36,7 +36,8 @@ export default function Layout() {
               <img src="/favicon.svg" alt="Dhandha.com" className="h-8 w-auto" />
             </picture>
 
-            <nav className="flex min-w-0 flex-1 flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full bg-white/5 px-2 py-1 scrollbar-none">
+            <div className="flex min-w-0 flex-1 justify-center">
+            <nav className="flex min-w-0 flex-nowrap items-center gap-0.5 overflow-x-auto rounded-full bg-white/5 px-2 py-1 scrollbar-none">
               {navItems.map((item) => (
                 <TopNavLink
                   key={item.to}
@@ -57,6 +58,7 @@ export default function Layout() {
                 Cart{itemCount > 0 ? ` (${itemCount})` : ''}
               </TopNavLink>
             </nav>
+            </div>
 
             <div className="flex shrink-0 items-center gap-3">
               <span className="hidden xl:inline text-sm text-gray-400">

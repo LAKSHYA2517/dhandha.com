@@ -34,7 +34,7 @@ export default function Dashboard() {
             onAnimationComplete={() => {}}
             className="text-4xl font-black tracking-tight sm:text-6xl"
           />
-          <p className="mt-4 text-base text-gray-400 sm:text-lg">{user?.role || 'presentation'} dashboard</p>
+          <p className="mt-4 text-base text-gray-400 sm:text-lg">{user?.role || ''} </p>
         </div>
 
         {loading ? (
