@@ -3,7 +3,10 @@ from datetime import datetime, timezone
 
 from dateutil import parser as date_parser
 
+from app.core.rci_engine import calculate_rci
+from app.models.company import Company
 from app.models.document import ComplianceDocument, DocumentType
+from app.schemas.rci import RCICalculationResult, RCISubcomponents
 
 # Legal-entity suffixes stripped before comparison so "Apex Dynamics India
 # Pvt. Ltd." and "Apex Dynamics India" are recognized as the same company.
@@ -225,3 +228,40 @@ def calculate_dv(documents: list[ComplianceDocument]) -> float:
     now = datetime.now(timezone.utc)
     ratios = [min(1.0, (_aware(doc.expiry_date) - now).days / 365) for doc in valid_docs]
     return round(sum(ratios) / len(ratios), 4)
+
+
+# Neutral baseline used the first time a company's RCI is computed before it
+# has ever run /run-compliance. The document-derived values are overwritten
+# straight away; the rest stay as placeholders until a real assessment
+# (manual or Gemma-scored) supplies better values.
+DEFAULT_SUBCOMPONENTS = {
+    "core": {"AS": 0.5, "DC": 0.5, "RF": 0.5, "CS": 0.5, "PC": 0.5},
+    "external": {"CR": 0.5, "TLR": 0.5, "MSP": 1.0, "CI": 0.5},
+    "operational": {"LR": 0.5, "CCP": 0.5},
+    "macro": {"FH": 0.5, "FB": 0.5, "DV": 0.5},
+}
+
+
+async def recompute_company_rci(company: Company) -> RCICalculationResult:
+    """Recomputes the RCI subcomponents that real document data can support
+    (DC, AS, CS, DV — see each calculate_* docstring), reruns the RCI engine
+    and saves the result on the company. Every other subcomponent (RF, CR,
+    TLR, MSP, CI, LR, CCP, FH, FB) has no real data source in this app, so it
+    keeps its stored or neutral value rather than being made up."""
+    documents = await ComplianceDocument.find(ComplianceDocument.company_id == company.id).to_list()
+
+    subcomponents = RCISubcomponents(**(company.rci_subcomponents or DEFAULT_SUBCOMPONENTS))
+    subcomponents.core.DC = calculate_dc(documents)
+    subcomponents.core.AS = calculate_as(documents)
+    subcomponents.core.CS = calculate_cs(documents)
+    subcomponents.macro.DV = calculate_dv(documents)
+
+    result = calculate_rci(subcomponents)
+    await company.set({
+        "rci_score": result.rci_score,
+        "current_rci_score": result.rci_score,
+        "rci_breakdown": result.model_dump(),
+        "rci_subcomponents": subcomponents.model_dump(),
+        "compliance_status": result.rci_score >= 50,
+    })
+    return result

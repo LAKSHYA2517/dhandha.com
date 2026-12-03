@@ -59,11 +59,11 @@ async def get_company_documents(company_id: PydanticObjectId, current_user: Curr
     file (file_name/original_name/user_id) — only the certificate type, validity,
     and the non-sensitive fields Gemma extracted — so other companies can verify
     compliance without ever seeing the actual document."""
+    # Open to any logged-in user (buyers need it for the product popup): it
+    # only returns the masked summary, never the file itself.
     company = await Company.get(company_id)
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
-    if company.user_id != current_user.id and current_user.role != "admin":
-        raise HTTPException(status_code=403, detail="You can only run compliance for your own company")
 
     documents = await ComplianceDocument.find(ComplianceDocument.company_id == company_id).to_list()
 
@@ -97,6 +97,9 @@ async def run_compliance(
     company = await Company.get(company_id)
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
+    # Without this, any logged-in user could rewrite another company's RCI (IDOR).
+    if company.user_id != current_user.id and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="You can only run compliance for your own company")
 
     try:
         evaluation = await evaluate_compliance(payload.vendor_data, payload.trade_route)

@@ -14,7 +14,7 @@ A compliance-first B2B partner-matching platform. Sellers upload trade/complianc
 Intelligent-bazzar/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py              # FastAPI app, lifespan (Mongo/Beanie/Qdrant init), CORS, /uploads static mount, /api/health
+│   │   ├── main.py              # FastAPI app, lifespan (Mongo/Beanie/Qdrant init), CORS, public /uploads/products mount (product images only), /api/health
 │   │   ├── core/
 │   │   │   ├── config.py        # Settings (pydantic-settings), reads backend/.env
 │   │   │   ├── deps.py          # get_current_user / require_admin (JWT bearer auth)
@@ -53,7 +53,8 @@ Intelligent-bazzar/
 │   ├── tests/                    # pytest suite (run from backend/: python -m pytest)
 │   ├── requirements.txt
 │   ├── .env.example
-│   └── uploads/                  # uploaded document files (served at /uploads, git-ignored)
+│   ├── uploads/products/         # product images (public, served at /uploads/products, git-ignored)
+│   └── private_uploads/          # compliance document files (NOT public; owner/admin download via /api/documents/{id}/file; git-ignored)
 │
 ├── frontend/
 │   ├── src/
@@ -124,7 +125,7 @@ records.
 | Variable | Purpose | Default / notes |
 |---|---|---|
 | `MONGO_URI` | MongoDB connection string | `mongodb://localhost:27017/compliance_b2b` |
-| `JWT_SECRET` | JWT signing secret | change in any real deployment |
+| `JWT_SECRET` | JWT signing secret | **required** — the app refuses to start without it; generate with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. A warning is logged if it's still the old public value from earlier versions of this repo |
 | `JWT_EXPIRE_DAYS` | Token lifetime | `7` |
 | `PORT` | Uvicorn port | `8000` in `.env.example`; `app/core/config.py`'s in-code default is `5000` — set `PORT` explicitly or pass `--port` to uvicorn |
 | `CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:5173` |
@@ -145,7 +146,7 @@ If a feature's env vars are left blank (Gemini, Qdrant, WhatsApp), the correspon
 
 1. **Register / login** (`/api/auth`) — buyer, seller, or admin role; returns a JWT used as `Authorization: Bearer <token>` on every subsequent call.
 2. **Create a company profile** (`/api/company`) — name, country, industry, trade category, contact info. One company per user.
-3. **Upload compliance documents** — either through the web UI (`POST /api/upload`, multipart form) or by sending a photo to the WhatsApp bot. Uploaded files are extracted (via Gemini vision or a simulated fallback) into structured fields (issuer, issue/expiry date, certificate type) and stored as a `ComplianceDocument`.
+3. **Upload compliance documents** — either through the web UI (`POST /api/upload`, multipart form) or by sending a photo to the WhatsApp bot. Certificate images are PII-redacted and extracted (via Gemini vision) into structured fields (issuer, issue/expiry date, certificate type), masked again, and stored as a `ComplianceDocument`. On the web form, the chosen type and expiry date stay authoritative; PDFs are stored with the form fields only. Either way the company's RCI is recomputed.
 4. **RCI calculation** — `app/core/rci_engine.py` combines four weighted sub-scores (core compliance, external/country risk, operational, macro) into a single 0–100 Regulatory Compatibility Index, with a documentation-completeness penalty and a hard legal block if the company is sanctioned (see formula below). This runs automatically after `run-compliance`/document upload flows, or on demand via `POST /api/rci/calculate`.
 5. **Matching** — buyers call `GET /api/match`, which filters a fixed mock-seller list (`app/core/mock_sellers.py`) by minimum RCI and documentation-completeness thresholds.
 6. **Explanation** — `GET /api/explanation/{company_id}` produces a rule-based recommendation (reasons, warnings, an overall tier) comparing the buyer's own company to the candidate.
@@ -202,10 +203,12 @@ Auth is JWT bearer-token only (`Authorization: Bearer <token>`) — no cookie/se
 | GET | `/api/company/me` | ✓ | Get own company |
 | PUT | `/api/company/me` | ✓ | Update own company |
 | GET | `/api/company/all` | ✓ | List all companies |
-| POST | `/api/company/{company_id}/run-compliance` | ✓ | RAG-based regulatory-fit check, recomputes RCI |
+| GET | `/api/company/{company_id}/documents` | ✓ | Masked document summary (no files) for any company |
+| POST | `/api/company/{company_id}/run-compliance` | Owner/Admin | RAG-based regulatory-fit check, recomputes RCI |
 | POST | `/api/upload` | ✓ | Upload a compliance document (multipart) |
 | GET | `/api/upload/my-documents` | ✓ | List own company's documents |
 | POST | `/api/documents/extract` | ✓ | AI vision extraction of an uploaded certificate image |
+| GET | `/api/documents/{document_id}/file` | Owner/Admin | Download the stored compliance document file |
 | POST | `/api/rci/calculate` | ✓ | Calculate RCI from posted subcomponents |
 | GET | `/api/match` | ✓ | Partner matches from stored companies (used by the web demo) |
 | POST | `/api/match` | ✓ | Filter the fixed mock sellers by posted `min_rci` and `min_dc` thresholds |

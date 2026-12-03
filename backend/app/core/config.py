@@ -1,9 +1,16 @@
+import logging
+
 from pydantic_settings import BaseSettings
+
+# Shipped in .env.example and as the in-code default in earlier versions, so
+# anyone could sign valid tokens with it.
+_OLD_PUBLIC_JWT_SECRET = "compliance_b2b_secret_2024"
 
 
 class Settings(BaseSettings):
     mongo_uri: str = "mongodb://localhost:27017/compliance_b2b"
-    jwt_secret: str = "compliance_b2b_secret_2024"
+    # No default on purpose: a default secret is a public secret.
+    jwt_secret: str = ""
     jwt_expire_days: int = 7
     port: int = 5000
     cors_origins: str = "http://localhost:5173"
@@ -52,3 +59,13 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+if not settings.jwt_secret:
+    raise RuntimeError(
+        "JWT_SECRET is not set. Add it to backend/.env — generate one with: "
+        "python -c \"import secrets; print(secrets.token_urlsafe(32))\""
+    )
+if settings.jwt_secret == _OLD_PUBLIC_JWT_SECRET:
+    logging.getLogger(__name__).warning(
+        "JWT_SECRET is the old public default from this repo; anyone can forge login tokens. Replace it."
+    )

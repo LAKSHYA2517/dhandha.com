@@ -47,9 +47,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-uploads_dir = os.path.join(os.path.dirname(__file__), "..", "uploads")
-os.makedirs(uploads_dir, exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
+# Only product images are public. Compliance documents live in
+# backend/private_uploads and are served by GET /api/documents/{id}/file
+# (owner or admin). Mounting just this subfolder also keeps anything left in
+# the uploads/ root from being publicly downloadable.
+product_images_dir = os.path.join(os.path.dirname(__file__), "..", "uploads", "products")
+os.makedirs(product_images_dir, exist_ok=True)
+app.mount("/uploads/products", StaticFiles(directory=product_images_dir), name="product-images")
 
 app.include_router(api_router)
 

@@ -22,7 +22,8 @@ class ComplianceDocument(BeanieDocument):
     original_name: str
     mime_type: str | None = None
     file_size: int | None = None
-    issuing_authority: str = "Simulated Authority"
+    # None when nothing was extracted (PDFs, failed extraction) — never a made-up value.
+    issuing_authority: str | None = None
     issue_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     expiry_date: datetime
     is_valid: bool = True

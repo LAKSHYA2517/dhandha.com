@@ -15,3 +15,5 @@ dist/
 backend/uploads/products/*
 !backend/uploads/products/.gitkeep
 !backend/uploads/.gitkeep
+# Compliance documents (served only via the authenticated /api/documents/{id}/file endpoint)
+backend/private_uploads/

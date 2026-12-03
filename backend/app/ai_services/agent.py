@@ -7,34 +7,18 @@ from app.ai_services.localization import localize_message
 from app.ai_services.pii_masking import mask_dict
 from app.core.config import settings
 from app.core.llm import generate_content_with_retry
-from app.core.rci_engine import calculate_rci
 from app.models.company import Company
 from app.models.document import ComplianceDocument, DocumentType
-from app.schemas.rci import RCISubcomponents
 from app.services.document_compliance import (
     REQUIRED_DOC_LABELS,
     REQUIRED_DOCUMENT_TYPES,
-    calculate_as,
-    calculate_cs,
-    calculate_dc,
-    calculate_dv,
     match_document_type,
     missing_required_types,
     parse_flexible_date,
+    recompute_company_rci,
 )
 
 logger = logging.getLogger(__name__)
-
-# Neutral baseline used only the first time a company goes through the agentic
-# loop without ever having run Phase 3's /run-compliance. DC gets overwritten
-# immediately below; the rest stay as placeholders until a real assessment
-# (manual or Gemma-scored) supplies better values.
-DEFAULT_SUBCOMPONENTS = {
-    "core": {"AS": 0.5, "DC": 0.5, "RF": 0.5, "CS": 0.5, "PC": 0.5},
-    "external": {"CR": 0.5, "TLR": 0.5, "MSP": 1.0, "CI": 0.5},
-    "operational": {"LR": 0.5, "CCP": 0.5},
-    "macro": {"FH": 0.5, "FB": 0.5, "DV": 0.5},
-}
 
 AGENT_DRAFT_PROMPT = """Act as a helpful B2B compliance assistant. The vendor just sent their {received_doc}. \
 They still need to send: {missing_docs}. Draft a short, friendly WhatsApp message (max 3 sentences) in English \
@@ -164,35 +148,10 @@ async def evaluate_vendor_action(
     # 1. Update the vendor's profile with the newly received document.
     matched_type = await _upsert_document_from_extraction(company, extracted_data, uploaded_cleanly)
 
-    # 2. Recompute the RCI subcomponents that are actually derivable from real
-    # document data. DC is documentation completeness; AS/CS/DV are computed
-    # here rather than left at their neutral defaults — see calculate_as/cs/dv
-    # docstrings for what each measures. Every other subcomponent (RF, CR,
-    # TLR, MSP, CI, LR, CCP, FH, FB) has no real data source in this app and
-    # stays at its neutral placeholder rather than being fabricated.
+    # 2-3. Recompute and save the RCI from the company's documents (shared
+    # with web uploads).
+    result = await recompute_company_rci(company)
     documents = await ComplianceDocument.find(ComplianceDocument.company_id == company.id).to_list()
-    dc = calculate_dc(documents)
-    as_score = calculate_as(documents)
-    cs_score = calculate_cs(documents)
-    dv_score = calculate_dv(documents)
-
-    stored_subcomponents = company.rci_subcomponents or DEFAULT_SUBCOMPONENTS
-    subcomponents = RCISubcomponents(**stored_subcomponents)
-    subcomponents.core.DC = dc
-    subcomponents.core.AS = as_score
-    subcomponents.core.CS = cs_score
-    subcomponents.macro.DV = dv_score
-
-    # 3. Run the Phase 2 mathematical engine and evaluate the final score.
-    result = calculate_rci(subcomponents)
-
-    await company.set({
-        "rci_score": result.rci_score,
-        "current_rci_score": result.rci_score,
-        "rci_breakdown": result.model_dump(),
-        "rci_subcomponents": subcomponents.model_dump(),
-        "compliance_status": result.rci_score >= 50,
-    })
 
     received_label = REQUIRED_DOC_LABELS.get(matched_type, matched_type.value.replace("_", " "))
 
@@ -220,7 +179,7 @@ async def evaluate_vendor_action(
         REQUIRED_DOC_LABELS[t] for t in REQUIRED_DOCUMENT_TYPES if t not in missing_required_types(documents)
     ]
     summary_en = await _draft_compliance_summary_en(
-        company.name, result.rci_score, present_labels, subcomponents.core.RF
+        company.name, result.rci_score, present_labels, company.rci_subcomponents["core"]["RF"]
     )
     await company.set({"latest_ai_explanation": summary_en})
 
