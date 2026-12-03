@@ -9,6 +9,7 @@ import httpx
 from app.ai_services.agent import evaluate_vendor_action
 from app.ai_services.localization import localize_message, translate_to_english
 from app.ai_services.multimodal import parse_document_image
+from app.ai_services.pii_masking import redact_image_for_llm
 from app.core.config import settings
 from app.core.security import hash_password
 from app.models.company import Company
@@ -47,6 +48,10 @@ LANGUAGE_OPTIONS = [
 ]
 
 ASK_FOR_PHOTO_MESSAGE = "Please send a photo of your compliance certificate and I'll process it for you."
+UNREADABLE_PHOTO_MESSAGE = (
+    "I couldn't read that photo clearly enough to process it securely. Please send a sharper, "
+    "well-lit photo of the whole certificate, taken straight on."
+)
 
 # Full onboarding entirely over WhatsApp — no website visit required.
 ASK_COMPANY_NAME_MESSAGE = "Let's get your business set up. What's the name of your company?"
@@ -435,7 +440,16 @@ async def process_whatsapp_message(payload: dict) -> None:
             if message_type == "image":
                 media_id = message["image"]["id"]
                 image_bytes, mime_type = await download_whatsapp_media(media_id)
-                extracted = await parse_document_image(image_bytes, mime_type)
+                # Only ID numbers and contact details are blacked out; the holder
+                # name and address stay readable because _document_issues checks
+                # them against the registered company.
+                safe_bytes = await redact_image_for_llm(image_bytes, mime_type)
+                if safe_bytes is None:
+                    await send_whatsapp_message(
+                        sender_number, await localize_message(UNREADABLE_PHOTO_MESSAGE, language)
+                    )
+                    return
+                extracted = await parse_document_image(safe_bytes, mime_type)
 
                 if not session.active_company_id:
                     # Shouldn't normally happen — onboarding guarantees a

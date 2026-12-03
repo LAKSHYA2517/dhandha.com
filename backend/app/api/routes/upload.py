@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.ai_services.multimodal import parse_document_image
+from app.ai_services.pii_masking import redact_image_for_llm
 from app.core.deps import CurrentUser, get_current_user
 from app.models.company import Company
 from app.models.document import ComplianceDocument, DocumentType
@@ -120,6 +121,12 @@ async def extract_document(
     file: UploadFile = File(...),
     current_user: CurrentUser = Depends(get_current_user),
 ):
-    image_bytes = await file.read()
     mime_type = file.content_type or "image/jpeg"
+    image_bytes = await redact_image_for_llm(await file.read(), mime_type)
+    if image_bytes is None:
+        raise HTTPException(
+            status_code=422,
+            detail="We couldn't read this document clearly enough to protect personal data on it. "
+                   "Please upload a sharper, well-lit photo.",
+        )
     return await parse_document_image(image_bytes, mime_type)

@@ -1,5 +1,6 @@
 import logging
 
+from app.ai_services.pii_masking import mask_text
 from app.core.config import settings
 from app.core.llm import generate_content_with_retry
 
@@ -51,5 +52,5 @@ async def translate_to_english(text: str, source_language: str | None) -> str:
         )
         return response.text.strip()
     except Exception:
-        logger.exception("Failed to translate '%s' to English; storing original text", text)
+        logger.exception("Failed to translate '%s' to English; storing original text", mask_text(text)[0])
         return text

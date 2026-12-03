@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from beanie import PydanticObjectId
 
 from app.ai_services.localization import localize_message
+from app.ai_services.pii_masking import mask_dict
 from app.core.config import settings
 from app.core.llm import generate_content_with_retry
 from app.core.rci_engine import calculate_rci
@@ -103,6 +104,9 @@ NEGATIVE_STATUS_KEYWORDS = {"expired", "revoked", "invalid", "suspended", "cance
 async def _upsert_document_from_extraction(
     company: Company, extracted_data: dict, uploaded_cleanly: bool = True
 ) -> DocumentType:
+    # Second layer: the image was redacted before the LLM saw it, but OCR can
+    # miss an ID the vision model still reads, so mask the text before storing it.
+    extracted_data = mask_dict(extracted_data)
     matched_type = match_document_type(extracted_data.get("certificate_type") or "")
     expiry_date = parse_flexible_date(extracted_data.get("expiry_date"))
     status_text = (extracted_data.get("status") or "").lower()

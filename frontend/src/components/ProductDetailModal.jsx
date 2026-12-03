@@ -20,26 +20,11 @@ function Field({ label, value }) {
   )
 }
 
-// Demo-only specimen certificates (frontend/public/demo-certs) — styled to look
-// like a real Indian compliance document but clearly fictional/watermarked, not
-// a copy of any real government template. The holder name and signature are
-// pre-blurred directly in the artwork; everything else (issuer, cert type,
-// cert no.) stays legible, so it demonstrates *selective* masking rather than
-// covering the whole document.
-const CERT_IMAGES = {
-  trade_license: '/demo-certs/trade_license.svg',
-  iso_certificate: '/demo-certs/iso_certificate.svg',
-  tax_compliance: '/demo-certs/tax_compliance.svg',
-  export_permit: '/demo-certs/export_permit.svg',
-  quality_cert: '/demo-certs/quality_cert.svg',
-}
-
 function MaskedDocumentCard({ doc }) {
   const days = daysUntil(doc.expiry_date)
   const expiringSoon = days !== null && days <= 30 && days >= 0
   const expired = days !== null && days < 0
   const meta = doc.extracted_metadata || {}
-  const certImage = CERT_IMAGES[doc.type] || CERT_IMAGES.trade_license
 
   return (
     <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/5">
@@ -52,8 +37,7 @@ function MaskedDocumentCard({ doc }) {
 
       <div className="grid gap-px bg-white/10 sm:grid-cols-2">
         <div className="space-y-3 bg-[#0b0b0d] p-4 text-xs">
-          <img src={certImage} alt={`${doc.label} specimen`} className="w-full rounded-lg border border-white/10" />
-          <div className="grid grid-cols-2 gap-3 pt-1">
+          <div className="grid grid-cols-2 gap-3">
             <Field label="Issuing Authority" value={doc.issuing_authority} />
             <Field label="Certificate Type" value={meta.certificate_type} />
             <Field label="Status" value={meta.status} />
@@ -68,7 +52,7 @@ function MaskedDocumentCard({ doc }) {
               }
             />
           </div>
-          <p className="pt-1 text-[10px] text-gray-500">🔒 Holder name & signature masked by SecureWatch AI</p>
+          <p className="pt-1 text-[10px] text-gray-500">🔒 PII masked by Dhandha Privacy Engine</p>
         </div>
 
         <div className="bg-[#0b0b0d] p-4 text-xs">

@@ -4,6 +4,7 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException
 from google.genai import errors as genai_errors
 
+from app.ai_services.pii_masking import mask_dict
 from app.ai_services.rag_policy import ComplianceEvaluationError, evaluate_compliance
 from app.core.deps import CurrentUser, get_current_user
 from app.core.rci_engine import calculate_rci
@@ -69,7 +70,8 @@ async def get_company_documents(company_id: PydanticObjectId, current_user: Curr
     results = []
     for doc in documents:
         extracted = doc.extracted_data or {}
-        results.append({
+        # Masked on read as well, which also covers documents stored before masking existed.
+        results.append(mask_dict({
             "type": doc.type.value,
             "label": REQUIRED_DOC_LABELS.get(doc.type, doc.type.value.replace("_", " ").title()),
             "issuing_authority": doc.issuing_authority,
@@ -81,7 +83,7 @@ async def get_company_documents(company_id: PydanticObjectId, current_user: Curr
                 "expiry_date": extracted.get("expiry_date"),
                 "status": extracted.get("status"),
             },
-        })
+        }))
 
     return {"success": True, "documents": results}
 

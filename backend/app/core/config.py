@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     gemini_vision_model: str = "gemma-4-26b-a4b-it"
     gemini_text_model: str = "gemma-4-26b-a4b-it"
 
+    # When local OCR can't read a certificate image, PII can't be redacted from
+    # it. Strict mode refuses to send such images to the LLM at all.
+    pii_masking_strict: bool = True
+
     # Qdrant. Defaults to in-memory for local/hackathon use; set qdrant_url for a
     # real deployment (e.g. Qdrant Cloud or a self-hosted instance).
     qdrant_url: str | None = None

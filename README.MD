@@ -46,6 +46,7 @@ Intelligent-bazzar/
 │   │       ├── agent.py          # agentic vendor-evaluation loop (recompute RCI, ask for missing docs)
 │   │       ├── multimodal.py     # certificate image → structured data (vision model)
 │   │       ├── rag_policy.py     # Qdrant ingest + retrieval + regulatory-fit scoring
+│   │       ├── pii_masking.py    # local-OCR image redaction + regex masking of GSTIN/PAN/Aadhaar/phone/email
 │   │       ├── localization.py   # translate outbound bot messages into the user's chosen language
 │   │       └── json_utils.py     # strip markdown fences from LLM JSON output before parsing
 │   ├── policies/                 # paraphrased trade-policy .txt files, ingested into Qdrant on startup
@@ -130,6 +131,7 @@ records.
 | `GEMINI_API_KEY` | Google AI Studio key | required for document extraction, RAG regulatory-fit scoring, WhatsApp message localization, and the agentic missing-document prompts. Get one at https://aistudio.google.com/apikey |
 | `GEMINI_VISION_MODEL` | Model used to parse certificate images | `.env.example` suggests `gemma-3-27b-it`; confirm what your key actually has access to via `client.models.list()` |
 | `GEMINI_TEXT_MODEL` | Model used for RAG/translation text calls | `.env.example` suggests `gemini-2.0-flash` |
+| `PII_MASKING_STRICT` | Refuse to send a certificate image to the LLM if local OCR can't read it (so PII can't be redacted) | `true`; `false` falls back to sending the original image |
 | `QDRANT_URL` / `QDRANT_API_KEY` | Vector DB for trade-policy RAG | leave both unset to use an in-memory Qdrant instance (fine for local/dev) |
 | `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_VERIFY_TOKEN` | Meta WhatsApp Cloud API | required only if you're wiring up the WhatsApp bot; see https://developers.facebook.com/apps |
 | `WHATSAPP_API_VERSION` | Graph API version | `v20.0` |
@@ -231,6 +233,6 @@ Auth is JWT bearer-token only (`Authorization: Bearer <token>`) — no cookie/se
 - `tests/manual_test_cases.md` — manual QA checklist.
 - `tests/selenium_tests.py` — written against an earlier vanilla-JS frontend; the DOM it targets no longer matches the current React app, so treat it as historical reference rather than a runnable suite.
 
-- `backend/tests/` — pytest suite for the RAG policy layer (chunking, deterministic chunk IDs, ingest + retrieval against in-memory Qdrant). Run with `cd backend && python -m pytest`. The first run downloads the `all-MiniLM-L6-v2` embedding model if it isn't cached yet.
+- `backend/tests/` — pytest suite for the RAG policy layer (chunking, deterministic chunk IDs, ingest + retrieval against in-memory Qdrant) and PII masking (regex masking, OCR image redaction, strict mode). Run with `cd backend && python -m pytest`. The first run downloads the `all-MiniLM-L6-v2` embedding model if it isn't cached yet.
 
 Everything else is still verified manually against `http://localhost:8000/docs` and the running frontend.
