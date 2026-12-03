@@ -1,0 +1,8 @@
+Paraphrased summary for demo — verify against: Directorate General of Foreign Trade (DGFT), Foreign Trade Policy and Handbook of Procedures
+Importer-Exporter Code (IEC) and DGFT export basics. India's foreign trade is regulated by the Directorate General of Foreign Trade (DGFT) under the Ministry of Commerce and Industry. Any business that exports or imports goods from India generally needs an Importer-Exporter Code (IEC), a 10-digit code issued by DGFT. Only narrow exemptions exist, such as goods for personal use.
+
+The IEC is linked to the business's PAN, so one PAN can hold only one IEC. It is applied for online through the DGFT portal. An IEC does not expire, but its details must be updated on the DGFT portal every year; an IEC that is not updated can be deactivated, which blocks shipments until it is updated.
+
+Each export consignment is declared to Indian Customs on a shipping bill, filed electronically through ICEGATE. The shipping bill carries the exporter's IEC, the goods' ITC(HS) classification and their declared value.
+
+To claim lower import duties at the destination under a free trade agreement, such as the India–UAE Comprehensive Economic Partnership Agreement (CEPA), the exporter must provide a Certificate of Origin showing that the goods meet that agreement's rules of origin. Textiles, garments and other manufactured goods exported from India to the UAE can qualify if those rules are met.

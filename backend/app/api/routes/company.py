@@ -4,7 +4,7 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException
 from google.genai import errors as genai_errors
 
-from app.ai_services.rag_policy import evaluate_compliance
+from app.ai_services.rag_policy import ComplianceEvaluationError, evaluate_compliance
 from app.core.deps import CurrentUser, get_current_user
 from app.core.rci_engine import calculate_rci
 from app.models.company import Company
@@ -103,6 +103,11 @@ async def run_compliance(
             status_code=502,
             detail="The AI evaluation service is temporarily unavailable. Please try again in a moment.",
         )
+    except ComplianceEvaluationError:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI evaluation returned an unreadable response. Please try again in a moment.",
+        )
 
     subcomponents = payload.subcomponents
     subcomponents.core.RF = evaluation["regulatory_fit_score"]
@@ -127,4 +132,5 @@ async def run_compliance(
         "rci_score": result.rci_score,
         "breakdown": breakdown,
         "explanation": evaluation["explanation"],
+        "sources": evaluation["sources"],
     }

@@ -48,6 +48,8 @@ Intelligent-bazzar/
 │   │       ├── rag_policy.py     # Qdrant ingest + retrieval + regulatory-fit scoring
 │   │       ├── localization.py   # translate outbound bot messages into the user's chosen language
 │   │       └── json_utils.py     # strip markdown fences from LLM JSON output before parsing
+│   ├── policies/                 # paraphrased trade-policy .txt files, ingested into Qdrant on startup
+│   ├── tests/                    # pytest suite (run from backend/: python -m pytest)
 │   ├── requirements.txt
 │   ├── .env.example
 │   └── uploads/                  # uploaded document files (served at /uploads, git-ignored)
@@ -229,4 +231,6 @@ Auth is JWT bearer-token only (`Authorization: Bearer <token>`) — no cookie/se
 - `tests/manual_test_cases.md` — manual QA checklist.
 - `tests/selenium_tests.py` — written against an earlier vanilla-JS frontend; the DOM it targets no longer matches the current React app, so treat it as historical reference rather than a runnable suite.
 
-No automated backend test suite exists yet; verify changes manually against `http://localhost:8000/docs` and the running frontend.
+- `backend/tests/` — pytest suite for the RAG policy layer (chunking, deterministic chunk IDs, ingest + retrieval against in-memory Qdrant). Run with `cd backend && python -m pytest`. The first run downloads the `all-MiniLM-L6-v2` embedding model if it isn't cached yet.
+
+Everything else is still verified manually against `http://localhost:8000/docs` and the running frontend.

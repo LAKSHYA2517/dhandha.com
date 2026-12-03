@@ -1,0 +1,8 @@
+Paraphrased summary for demo — verify against: International Organization for Standardization (ISO), ISO 9001 standard; National Accreditation Board for Certification Bodies (NABCB)
+ISO 9001 and quality certification. ISO 9001 is an international standard that sets out requirements for a quality management system (QMS): documented processes, defined responsibilities, internal audits, corrective actions and continual improvement. Certification is voluntary, but many B2B buyers and export customers require it from suppliers.
+
+ISO itself does not issue certificates. Independent certification bodies audit a company and issue ISO 9001 certificates. Accreditation bodies check that those certification bodies are competent; in India this is the NABCB, which operates under the Quality Council of India. A certificate from an accredited certification body carries more weight with buyers than one from an unaccredited body.
+
+An ISO 9001 certificate is typically valid for three years. The certification body runs periodic surveillance audits during that time, and the company needs a recertification audit to renew it. A certificate can be suspended or withdrawn if the company fails a surveillance audit.
+
+Buyers can check whether an ISO certificate is genuine with the certification body that issued it, or through the IAF CertSearch database. Separately from voluntary ISO certification, some products sold in India need mandatory BIS certification under government Quality Control Orders.

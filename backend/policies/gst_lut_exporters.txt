@@ -1,0 +1,8 @@
+Paraphrased summary for demo — verify against: Central Board of Indirect Taxes and Customs (CBIC), GST law and GST portal guidance
+GST registration and Letter of Undertaking (LUT) for exporters. Under India's GST law, exports of goods and services are treated as zero-rated supplies, so the exporter does not bear GST on them. Exporters of goods generally need GST registration (a GSTIN) to use either of the two zero-rating routes.
+
+Route one is to export under a Letter of Undertaking (LUT) without paying IGST. Route two is to pay IGST on the export and claim a refund afterwards. Most regular exporters use the LUT route because it avoids locking up working capital in tax refunds.
+
+The LUT is filed online on the GST portal in Form GST RFD-11. It is valid for one financial year, so it must be filed again for each new financial year. Exporting without a valid LUT means IGST has to be paid on those shipments.
+
+When an exporter pays IGST on exported goods, the shipping bill filed with Customs counts as the refund application. The refund is processed once the shipping bill and GST return details match, so the invoice values and GSTIN on both must be consistent.

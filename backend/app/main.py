@@ -1,3 +1,4 @@
+import logging
 import os
 from contextlib import asynccontextmanager
 
@@ -8,10 +9,17 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from motor.motor_asyncio import AsyncIOMotorClient
 
+from app.ai_services.rag_policy import ingest_policy_dir
 from app.api.routes import api_router
 from app.core.config import settings
 from app.core.vector_db import ensure_trade_policies_collection
 from app.models import document_models
+
+# uvicorn configures handlers for its own loggers only; app loggers have none,
+# so INFO messages from logging.getLogger(__name__) would be silently dropped.
+logger = logging.getLogger("uvicorn.error")
+
+POLICIES_DIR = os.path.join(os.path.dirname(__file__), "..", "policies")
 
 
 @asynccontextmanager
@@ -19,6 +27,12 @@ async def lifespan(app: FastAPI):
     client = AsyncIOMotorClient(settings.mongo_uri)
     await init_beanie(database=client.get_default_database(), document_models=document_models)
     await ensure_trade_policies_collection()
+    if os.path.isdir(POLICIES_DIR):
+        chunk_count = await ingest_policy_dir(POLICIES_DIR)
+        logger.info("Loaded %d trade-policy chunks from %s", chunk_count, os.path.abspath(POLICIES_DIR))
+    else:
+        logger.warning("Policy folder %s not found; RAG compliance checks will run without policy context",
+                       os.path.abspath(POLICIES_DIR))
     yield
     client.close()
 

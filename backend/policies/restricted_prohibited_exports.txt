@@ -1,0 +1,8 @@
+Paraphrased summary for demo — verify against: DGFT ITC(HS) Export Policy (Schedule 2) and Foreign Trade Policy
+Restricted and prohibited exports, and export authorisation. Every exported product is classified under an ITC(HS) code, and DGFT's export policy assigns each code a status: Free, Restricted, Prohibited, or STE (State Trading Enterprise).
+
+Free items can be exported with only an IEC and normal customs clearance. Restricted items can be exported only with an export authorisation (licence) from DGFT, or under the specific conditions written into the policy for that item. Prohibited items cannot be exported at all. STE items can be exported only through the state trading enterprises designated for them.
+
+Dual-use goods and technologies, which have both civilian and military uses, fall under India's SCOMET list (Special Chemicals, Organisms, Materials, Equipment and Technologies). Exporting a SCOMET item needs a specific SCOMET authorisation, whatever the destination country.
+
+Export policy changes through DGFT notifications, so an exporter should check the current status of each product's ITC(HS) code before shipping. Misdeclaring a product's classification to get around a restriction is a customs offence and can lead to penalties and suspension of the exporter's IEC.
