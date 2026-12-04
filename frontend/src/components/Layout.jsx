@@ -1,5 +1,4 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { useCartStore } from '../store/cartStore'
 
@@ -15,16 +14,9 @@ const navItems = [
 ]
 
 export default function Layout() {
-  const { user, logout } = useAuthStore()
+  const user = useAuthStore((s) => s.user)
   const itemCount = useCartStore((s) => s.itemCount())
   const location = useLocation()
-  const navigate = useNavigate()
-
-  async function handleLogout() {
-    await supabase.auth.signOut()
-    logout()
-    navigate('/login')
-  }
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.08),_transparent_28%),radial-gradient(circle_at_bottom_right,_rgba(168,85,247,0.12),_transparent_22%),linear-gradient(to_bottom,_#050505,_#0b0b0d_55%,_#050505)] text-gray-100">
@@ -60,17 +52,9 @@ export default function Layout() {
             </nav>
             </div>
 
-            <div className="flex shrink-0 items-center gap-3">
-              <span className="hidden xl:inline text-sm text-gray-400">
-                {user?.name}
-              </span>
-              <button
-                onClick={handleLogout}
-                className="inline-flex items-center justify-center rounded-full border border-white/10 bg-white/10 px-4 py-2 text-sm font-medium text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/15 hover:shadow-md"
-              >
-                Logout
-              </button>
-            </div>
+            <span className="hidden shrink-0 xl:inline text-sm text-gray-400">
+              {user?.name}
+            </span>
           </div>
         </div>
       </header>

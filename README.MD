@@ -114,11 +114,28 @@ cd backend
 ```
 
 This creates compliant and at-risk vendors, their documents, and marketplace
-products. Register a new **buyer** account in the web app, create its company
-profile, then use Marketplace and Partner Matches. The seeded seller accounts
-use the password `demo1234` if you want to demonstrate the seller product view.
-The seed script is safe to rerun; it only replaces its own `@demo.dhandha.com`
-records.
+products. The seed script is safe to rerun; it only replaces its own
+`@demo.dhandha.com` records.
+
+Login is bypassed for the demo: the frontend redirects `/login` and `/register`
+to `/dashboard`, and with `DEMO_MODE=true` in `backend/.env` the backend treats
+every request without a token as a built-in "Presentation User" buyer. Create
+that user's company profile, then use Marketplace and Partner Matches.
+
+### WhatsApp bot (local dev)
+
+Meta needs a public HTTPS URL to reach the webhook, so local dev uses ngrok:
+
+```bash
+cd backend
+./start_whatsapp_dev.sh
+```
+
+It starts MongoDB, the backend and an `ngrok http 8000` tunnel if they aren't
+already running, tests the webhook handshake through the tunnel, and prints the
+callback URL to paste into Meta Developers → WhatsApp → Configuration. A free
+ngrok URL changes on every restart, so re-run the script and update Meta each
+time (or use ngrok's free static domain). ngrok logs go to `/tmp/ngrok.log`.
 
 ### Environment variables (`backend/.env`)
 
@@ -130,9 +147,10 @@ records.
 | `PORT` | Uvicorn port | `8000` in `.env.example`; `app/core/config.py`'s in-code default is `5000` — set `PORT` explicitly or pass `--port` to uvicorn |
 | `CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:5173` |
 | `GEMINI_API_KEY` | Google AI Studio key | required for document extraction, RAG regulatory-fit scoring, WhatsApp message localization, and the agentic missing-document prompts. Get one at https://aistudio.google.com/apikey |
-| `GEMINI_VISION_MODEL` | Model used to parse certificate images | `.env.example` suggests `gemma-3-27b-it`; confirm what your key actually has access to via `client.models.list()` |
-| `GEMINI_TEXT_MODEL` | Model used for RAG/translation text calls | `.env.example` suggests `gemini-2.0-flash` |
+| `GEMINI_VISION_MODEL` | Model used to parse certificate images | `.env.example` suggests `gemini-flash-lite-latest`; confirm what your key actually has access to via `client.models.list()` |
+| `GEMINI_TEXT_MODEL` | Model used for RAG/translation text calls | `.env.example` suggests `gemma-4-31b-it` |
 | `PII_MASKING_STRICT` | Refuse to send a certificate image to the LLM if local OCR can't read it (so PII can't be redacted) | `true`; `false` falls back to sending the original image |
+| `DEMO_MODE` | Requests without a JWT act as a built-in demo buyer, so the demo frontend works without login | `false`; never enable it on a publicly reachable deployment |
 | `QDRANT_URL` / `QDRANT_API_KEY` | Vector DB for trade-policy RAG | leave both unset to use an in-memory Qdrant instance (fine for local/dev) |
 | `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_VERIFY_TOKEN` | Meta WhatsApp Cloud API | required only if you're wiring up the WhatsApp bot; see https://developers.facebook.com/apps |
 | `WHATSAPP_API_VERSION` | Graph API version | `v20.0` |
@@ -146,7 +164,7 @@ If a feature's env vars are left blank (Gemini, Qdrant, WhatsApp), the correspon
 
 1. **Register / login** (`/api/auth`) — buyer, seller, or admin role; returns a JWT used as `Authorization: Bearer <token>` on every subsequent call.
 2. **Create a company profile** (`/api/company`) — name, country, industry, trade category, contact info. One company per user.
-3. **Upload compliance documents** — either through the web UI (`POST /api/upload`, multipart form) or by sending a photo to the WhatsApp bot. Certificate images are PII-redacted and extracted (via Gemini vision) into structured fields (issuer, issue/expiry date, certificate type), masked again, and stored as a `ComplianceDocument`. On the web form, the chosen type and expiry date stay authoritative; PDFs are stored with the form fields only. Either way the company's RCI is recomputed.
+3. **Upload compliance documents** — either through the web UI (`POST /api/upload`, multipart form) or by sending a photo to the WhatsApp bot. Certificate images are PII-redacted and extracted (via the configured vision model) into structured fields (issuer, issue/expiry date, certificate type), masked again, and stored as a `ComplianceDocument`. On the web form, the chosen type and expiry date stay authoritative; PDFs are stored with the form fields only. Either way the company's RCI is recomputed.
 4. **RCI calculation** — `app/core/rci_engine.py` combines four weighted sub-scores (core compliance, external/country risk, operational, macro) into a single 0–100 Regulatory Compatibility Index, with a documentation-completeness penalty and a hard legal block if the company is sanctioned (see formula below). This runs automatically after `run-compliance`/document upload flows, or on demand via `POST /api/rci/calculate`.
 5. **Matching** — buyers call `GET /api/match`, which filters a fixed mock-seller list (`app/core/mock_sellers.py`) by minimum RCI and documentation-completeness thresholds.
 6. **Explanation** — `GET /api/explanation/{company_id}` produces a rule-based recommendation (reasons, warnings, an overall tier) comparing the buyer's own company to the candidate.
